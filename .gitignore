@@ -1,0 +1,5 @@
+cache/
+.env
+cookies.txt
+node_modules/
+tools/

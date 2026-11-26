@@ -1,0 +1,9 @@
+{
+  "name": "tuneyt",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Odtwarzacz YouTube ze zmianą tempa i wysokości dźwięku, pętlą A-B i waveformem",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
