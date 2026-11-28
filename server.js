@@ -157,10 +157,10 @@ function rateLimit(ip) {
   prune(mine, now);
   if (CFG.perIpPerHour && mine.length >= CFG.perIpPerHour) {
     const wait = Math.ceil((HOUR - (now - mine[0])) / 60_000);
-    return `Limit nowych filmów na godzinę wyczerpany. Spróbuj za ${wait} min (filmy już wczytane działają od razu).`;
+    return `Hourly limit for new videos reached. Try again in ${wait} min (videos already loaded still work).`;
   }
   if (CFG.globalPerHour && globalHits.length >= CFG.globalPerHour) {
-    return 'Serwer pobrał w tej godzinie już bardzo dużo filmów. Spróbuj za chwilę.';
+    return 'The server has downloaded a lot of videos this hour. Please try again shortly.';
   }
   mine.push(now); globalHits.push(now);
   hits.set(ip, mine);
@@ -234,19 +234,19 @@ function startJob(id) {
   lineReader(proc.stdout, onLine);
   lineReader(proc.stderr, onLine);
 
-  proc.on('error', (err) => fail(job, err.code === 'ENOENT' ? `Nie znaleziono ${CFG.ytdlp} – zainstaluj yt-dlp.` : err.message));
+  proc.on('error', (err) => fail(job, err.code === 'ENOENT' ? `${CFG.ytdlp} not found – install yt-dlp.` : err.message));
   proc.on('close', async (code) => {
     job.proc = null;
     if (job.state === 'error') return;
     if (code !== 0) {
-      let msg = (stderrTail.match(/ERROR:.*$/m) || [stderrTail.trim().split('\n').pop() || `yt-dlp zakończył się kodem ${code}`])[0];
-      if (/Sign in to confirm/i.test(msg)) msg += ' (YouTube blokuje serwer – patrz README: cookies)';
+      let msg = (stderrTail.match(/ERROR:.*$/m) || [stderrTail.trim().split('\n').pop() || `yt-dlp exited with code ${code}`])[0];
+      if (/Sign in to confirm/i.test(msg)) msg += ' (YouTube is blocking the server – see README: cookies)';
       return fail(job, msg);
     }
     try {
       const file = await findDownloaded(id);
       if (!file) {
-        return fail(job, job.title ? 'Film pominięty (za długi albo transmisja na żywo).' : 'yt-dlp nie zapisał pliku.');
+        return fail(job, job.title ? 'Video skipped (too long or a live stream).' : 'yt-dlp did not save a file.');
       }
       job.state = 'processing';
       job.progress = 0;
@@ -339,7 +339,7 @@ function computePeaks(file) {
       total += len / 2;
     });
     p.stderr.on('data', (d) => { err += d; });
-    p.on('error', (e) => reject(e.code === 'ENOENT' ? new Error('Nie znaleziono ffmpeg.') : e));
+    p.on('error', (e) => reject(e.code === 'ENOENT' ? new Error('ffmpeg not found.') : e));
     p.on('close', (code) => {
       if (code !== 0) return reject(new Error('ffmpeg: ' + err.trim().slice(-300)));
       if (n) out.push(cur);
@@ -375,7 +375,7 @@ async function pruneCache() {
     await fsp.unlink(paths(it.id).video).catch(() => {});
     await fsp.unlink(paths(it.id).meta).catch(() => {});
     total -= it.size;
-    console.log('cache: usunięto', it.id);
+    console.log('cache: removed', it.id);
   }
 }
 
@@ -425,18 +425,18 @@ async function handle(req, res) {
   const p = url.pathname;
 
   if (!checkAuth(req)) {
-    return send(res, 401, 'Wymagane hasło', { 'WWW-Authenticate': 'Basic realm="TuneYT", charset="UTF-8"' });
+    return send(res, 401, 'Password required', { 'WWW-Authenticate': 'Basic realm="TuneYT", charset="UTF-8"' });
   }
 
   if (p === '/api/load' && req.method === 'POST') {
     let body;
-    try { body = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'Zły JSON' }); }
+    try { body = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'Bad JSON' }); }
     const id = extractVideoId(body.url);
-    if (!id) return send(res, 400, { error: 'To nie wygląda na link do YouTube.' });
+    if (!id) return send(res, 400, { error: 'That does not look like a YouTube link.' });
     if (await readMeta(id)) return send(res, 200, { id, state: 'ready' });
     const existing = jobs.get(id);
     if (existing && existing.state !== 'error') return send(res, 200, { id, state: existing.state });
-    if (queue.length >= CFG.queueMax) return send(res, 429, { error: 'Kolejka pobierania jest pełna, spróbuj za kilka minut.' });
+    if (queue.length >= CFG.queueMax) return send(res, 429, { error: 'The download queue is full, try again in a few minutes.' });
     const limited = rateLimit(clientIp(req));
     if (limited) return send(res, 429, { error: limited });
     enqueue(id);
@@ -459,7 +459,7 @@ async function handle(req, res) {
 
   if ((m = p.match(/^\/api\/meta\/([A-Za-z0-9_-]{11})$/))) {
     const meta = await readMeta(m[1]);
-    if (!meta) return send(res, 404, { error: 'Brak w cache' });
+    if (!meta) return send(res, 404, { error: 'Not in cache' });
     const now = new Date();
     fsp.utimes(paths(m[1]).meta, now, now).catch(() => {}); // „ostatnio używany” dla czyszczenia cache
     return send(res, 200, meta);
@@ -493,13 +493,13 @@ async function handle(req, res) {
 const server = http.createServer((req, res) => {
   handle(req, res).catch((e) => {
     console.error(e);
-    if (!res.headersSent) send(res, 500, { error: 'Błąd serwera' });
+    if (!res.headersSent) send(res, 500, { error: 'Server error' });
     else res.end();
   });
 });
 
 server.on('error', (e) => {
-  if (e.code === 'EADDRINUSE') console.error(`Port ${CFG.port} jest zajęty – może aplikacja już działa? Ustaw inny PORT.`);
+  if (e.code === 'EADDRINUSE') console.error(`Port ${CFG.port} is in use – is the app already running? Set a different PORT.`);
   else console.error(e);
   process.exit(1);
 });
@@ -512,7 +512,7 @@ server.listen(CFG.port, CFG.host, () => {
       : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
     spawn(cmd, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
   }
-  if (!CFG.password && !['127.0.0.1', 'localhost', '::1'].includes(CFG.host)) console.log('Tryb publiczny (bez hasła). Limity: ' + CFG.perIpPerHour + ' nowych filmów/h na IP, ' + CFG.globalPerHour + '/h łącznie.');
+  if (!CFG.password && !['127.0.0.1', 'localhost', '::1'].includes(CFG.host)) console.log('Public mode (no password). Limits: ' + CFG.perIpPerHour + ' new videos/h per IP, ' + CFG.globalPerHour + '/h total.');
 });
 
 module.exports = { extractVideoId };

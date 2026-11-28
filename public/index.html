@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,8 +11,8 @@
   <main class="app">
     <form id="loadForm" class="card load">
       <input id="urlInput" type="text" inputmode="url" autocomplete="off" spellcheck="false"
-             placeholder="Wklej link do YouTube…" aria-label="Link do YouTube">
-      <button id="loadBtn" type="submit" class="primary">Wczytaj</button>
+             placeholder="Paste a YouTube link…" aria-label="YouTube link">
+      <button id="loadBtn" type="submit" class="primary">Load</button>
     </form>
 
     <div id="status" class="status" hidden>
@@ -23,85 +23,85 @@
     <section id="player" class="card player" hidden>
       <div class="video-wrap">
         <video id="video" playsinline preload="auto"></video>
-        <button id="bigPlay" class="big-play" aria-label="Odtwórz">
+        <button id="bigPlay" class="big-play" aria-label="Play">
           <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
         </button>
+      </div>
+      <div class="seek-line">
+        <span id="curTime">0:00</span>
+        <input id="seek" type="range" min="0" max="100" step="0.01" value="0" aria-label="Position">
+        <span id="durTime">0:00</span>
+      </div>
+
+      <div class="transport">
+        <button class="icon" id="toStart" title="To start / to A" aria-label="To start"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+        <button class="icon" id="back5" title="−5 s (←)" aria-label="Back 5 seconds"><svg viewBox="0 0 24 24"><path d="M11 18V6l-8.5 6zm.5-6 8.5 6V6z"/></svg></button>
+        <button class="play" id="playBtn" aria-label="Play / pause (space)">
+          <svg id="icoPlay" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="icoPause" viewBox="0 0 24 24" hidden><path d="M6 19h4V5H6zm8-14v14h4V5z"/></svg>
+        </button>
+        <button class="icon" id="fwd5" title="+5 s (→)" aria-label="Forward 5 seconds"><svg viewBox="0 0 24 24"><path d="M4 18l8.5-6L4 6zm9-12v12l8.5-6z"/></svg></button>
+        <button class="icon" id="loopBtn" title="Loop on/off (L)" aria-label="Loop"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button>
+      </div>
+
+      <div class="vol-line">
+        <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
+        <input id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume">
       </div>
       <h1 id="title" class="title"></h1>
 
       <div class="row">
         <div class="row-head">
           <span class="label">Tempo</span>
-          <span class="value"><input id="tempoVal" type="number" min="25" max="200" step="1" aria-label="Tempo w procentach">%</span>
-          <button class="icon round" id="tempoReset" title="Reset tempa" aria-label="Reset tempa"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
+          <span class="value"><input id="tempoVal" type="number" min="25" max="200" step="1" aria-label="Tempo in percent">%</span>
+          <button class="icon round" id="tempoReset" title="Reset tempo" aria-label="Reset tempo"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
         </div>
         <div class="slider-line">
-          <button class="icon" data-step="tempo:-5" aria-label="Wolniej">−</button>
+          <button class="icon" data-step="tempo:-5" aria-label="Slower">−</button>
           <input id="tempo" type="range" min="25" max="200" step="1" value="100">
-          <button class="icon" data-step="tempo:5" aria-label="Szybciej">+</button>
+          <button class="icon" data-step="tempo:5" aria-label="Faster">+</button>
         </div>
       </div>
 
       <div class="row">
         <div class="row-head">
-          <span class="label">Wysokość</span>
-          <span class="value"><input id="pitchVal" type="text" inputmode="decimal" aria-label="Wysokość w półtonach"><small>półt.</small></span>
-          <button class="icon round" id="pitchReset" title="Reset wysokości" aria-label="Reset wysokości"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
+          <span class="label">Pitch</span>
+          <span class="value"><input id="pitchVal" type="text" inputmode="decimal" aria-label="Pitch in semitones"><small>st</small></span>
+          <button class="icon round" id="pitchReset" title="Reset pitch" aria-label="Reset pitch"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
         </div>
         <div class="slider-line">
-          <button class="icon" data-step="pitch:-1" aria-label="Pół tonu niżej">−</button>
+          <button class="icon" data-step="pitch:-1" aria-label="Semitone down">−</button>
           <input id="pitch" type="range" min="-12" max="12" step="0.05" value="0">
-          <button class="icon" data-step="pitch:1" aria-label="Pół tonu wyżej">+</button>
+          <button class="icon" data-step="pitch:1" aria-label="Semitone up">+</button>
         </div>
       </div>
 
       <div class="row loop-row">
-        <span class="label">Pętla</span>
+        <span class="label">Loop</span>
         <div class="ab">
-          <button id="setA" class="ab-btn" title="Ustaw początek pętli (klawisz A)"><b>A</b><span id="aTime">–</span></button>
-          <button id="setB" class="ab-btn" title="Ustaw koniec pętli (klawisz B)"><b>B</b><span id="bTime">–</span></button>
+          <button id="setA" class="ab-btn" title="Set loop start (A key)"><b>A</b><span id="aTime">–</span></button>
+          <button id="setB" class="ab-btn" title="Set loop end (B key)"><b>B</b><span id="bTime">–</span></button>
         </div>
-        <button class="icon round" id="clearLoop" title="Usuń pętlę" aria-label="Usuń pętlę"><svg viewBox="0 0 24 24"><path d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7 4.3 4.3l6.3 6.3 6.3-6.3z"/></svg></button>
+        <button class="icon round" id="clearLoop" title="Clear loop" aria-label="Clear loop"><svg viewBox="0 0 24 24"><path d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7 4.3 4.3l6.3 6.3 6.3-6.3z"/></svg></button>
       </div>
 
       <div class="wave-wrap">
         <canvas id="wave"></canvas>
         <div class="zoom">
-          <button class="icon round" id="zoomOut" aria-label="Oddal"><svg viewBox="0 0 24 24" class="stroke"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M7.5 10.5h6"/></svg></button>
-          <button class="icon round" id="zoomIn" aria-label="Przybliż"><svg viewBox="0 0 24 24" class="stroke"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M7.5 10.5h6M10.5 7.5v6"/></svg></button>
+          <button class="icon round" id="zoomOut" aria-label="Zoom out"><svg viewBox="0 0 24 24" class="stroke"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M7.5 10.5h6"/></svg></button>
+          <button class="icon round" id="zoomIn" aria-label="Zoom in"><svg viewBox="0 0 24 24" class="stroke"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M7.5 10.5h6M10.5 7.5v6"/></svg></button>
         </div>
-        <div class="wave-hint">Kliknij, żeby przeskoczyć · przeciągnij, żeby przewijać · Shift+przeciągnij = zaznacz pętlę</div>
+        <div class="wave-hint">Click to jump · drag to scrub · Shift+drag to select a loop</div>
       </div>
 
-      <div class="seek-line">
-        <span id="curTime">0:00</span>
-        <input id="seek" type="range" min="0" max="100" step="0.01" value="0" aria-label="Pozycja">
-        <span id="durTime">0:00</span>
-      </div>
-
-      <div class="transport">
-        <button class="icon" id="toStart" title="Na początek / do A" aria-label="Na początek"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
-        <button class="icon" id="back5" title="−5 s (←)" aria-label="Cofnij 5 sekund"><svg viewBox="0 0 24 24"><path d="M11 18V6l-8.5 6zm.5-6 8.5 6V6z"/></svg></button>
-        <button class="play" id="playBtn" aria-label="Odtwórz / pauza (spacja)">
-          <svg id="icoPlay" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-          <svg id="icoPause" viewBox="0 0 24 24" hidden><path d="M6 19h4V5H6zm8-14v14h4V5z"/></svg>
-        </button>
-        <button class="icon" id="fwd5" title="+5 s (→)" aria-label="Do przodu 5 sekund"><svg viewBox="0 0 24 24"><path d="M4 18l8.5-6L4 6zm9-12v12l8.5-6z"/></svg></button>
-        <button class="icon" id="loopBtn" title="Włącz/wyłącz pętlę (L)" aria-label="Pętla"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button>
-      </div>
-
-      <div class="vol-line">
-        <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
-        <input id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Głośność">
-      </div>
     </section>
 
     <section id="libraryWrap" class="card library" hidden>
-      <h2>Ostatnio wczytane</h2>
+      <h2>Recently loaded</h2>
       <ul id="library"></ul>
     </section>
 
-    <footer class="keys">Spacja: play/pauza · ←/→: 5 s · A / B: punkty pętli · L: pętla · ↑/↓: tempo ±5%</footer>
+    <footer class="keys">Space: play/pause · ←/→: 5 s · A / B: loop points · L: loop · ↑/↓: tempo ±5%</footer>
   </main>
   <script src="app.js"></script>
 </body>
