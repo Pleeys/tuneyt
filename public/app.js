@@ -55,7 +55,7 @@ function ensureAudio() {
   audio.ctx = new Ctx({ latencyHint: 'interactive' });
   audio.src = audio.ctx.createMediaElementSource(video);
   audio.src.connect(audio.ctx.destination); // do czasu aż pitch-shifter będzie gotowy
-  setupPitchNode().catch((e) => console.warn('Pitch shifter niedostępny:', e));
+  setupPitchNode().catch((e) => console.warn('Pitch shifter unavailable:', e));
 }
 
 async function setupPitchNode() {
@@ -192,11 +192,11 @@ function hideStatus() { els.status.hidden = true; }
 async function loadUrl(url) {
   clearTimeout(pollTimer);
   els.loadBtn.disabled = true;
-  showStatus('Sprawdzam link…', 2);
+  showStatus('Checking link…', 2);
   try {
     const r = await fetch('api/load', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || `Błąd ${r.status}`);
+    if (!r.ok) throw new Error(data.error || `Error ${r.status}`);
     if (data.state === 'ready') return openVideo(data.id);
     poll(data.id);
   } catch (e) {
@@ -210,13 +210,13 @@ async function poll(id) {
     const r = await fetch(`api/status/${id}`);
     const s = await r.json();
     if (s.state === 'ready') return openVideo(id);
-    if (s.state === 'error') throw new Error(s.error || 'Nie udało się pobrać filmu.');
-    if (s.state === 'unknown') throw new Error('Zadanie zniknęło – spróbuj jeszcze raz.');
-    const what = s.state === 'queued' ? `W kolejce do pobrania (pozycja ${s.position || '?'})…`
-      : s.state === 'processing' ? 'Przygotowuję waveform…'
-      : `Pobieram na serwer${s.part > 1 ? ' (audio)' : ''}… ${Math.floor(s.progress || 0)}%`;
+    if (s.state === 'error') throw new Error(s.error || 'Could not download the video.');
+    if (s.state === 'unknown') throw new Error('The job disappeared – please try again.');
+    const what = s.state === 'queued' ? `Queued for download (position ${s.position || '?'})…`
+      : s.state === 'processing' ? 'Building waveform…'
+      : `Downloading${s.part > 1 ? ' audio' : ''}… ${Math.floor(s.progress || 0)}%`;
     const total = s.state === 'processing' ? 97 : ((s.part > 1 ? 70 : 0) + (s.progress || 0) * (s.part > 1 ? 0.25 : 0.7));
-    showStatus((s.title ? `„${s.title}” – ` : '') + what, total);
+    showStatus((s.title ? `“${s.title}” – ` : '') + what, total);
     pollTimer = setTimeout(() => poll(id), s.state === 'queued' ? 2000 : 800);
   } catch (e) {
     showStatus(e.message, null, true);
@@ -226,9 +226,9 @@ async function poll(id) {
 
 async function openVideo(id) {
   try {
-    showStatus('Wczytuję…', 99);
+    showStatus('Loading…', 99);
     const r = await fetch(`api/meta/${id}`);
-    if (!r.ok) throw new Error('Nie ma tego filmu w cache.');
+    if (!r.ok) throw new Error('This video is not in the cache.');
     const meta = await r.json();
     state.id = id;
     state.meta = meta;
@@ -511,7 +511,7 @@ video.addEventListener('ratechange', () => {
   if (Math.abs(video.playbackRate - state.tempo / 100) > 1e-3) applyTempo();
 });
 video.addEventListener('error', () => {
-  if (video.src) showStatus('Przeglądarka nie potrafi odtworzyć tego pliku.', null, true);
+  if (video.src) showStatus('Your browser cannot play this file.', null, true);
 });
 
 document.addEventListener('keydown', (e) => {
